@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Vice City — Console Boot & First-Time Setup Wizard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       PS5 / AAA CONSOLE UI DESIGN TOKENS & DYNAMIC SCALING
+       ========================================================================== */
+    :root {
+      --ui-scale: 1;
+      --bg-boot: #1a1820;
+      --bg-loading: #1a1820;
+      --bg-calibrate: #454245;
+      --accent-pink: #e84a8a;
+      --accent-orange: #ff7b39;
+      --ps-blue: #6aa9ff;
+      --ps-red: #ff6b7a;
+      --ps-pink: #f48fb1;
+      --text-white: #f5f5f7;
+      --text-muted: rgba(245, 245, 247, 0.74);
+      --font-display: 'Barlow Condensed', sans-serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-boot);
+      color: var(--text-white);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 100dvh;
+      overflow: hidden;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    /* ==========================================================================
+       ATMOSPHERIC SCENE BACKDROPS & ILLUSTRATED SILHOUETTE LAYERS
+       ========================================================================== */
+    .backdrop-layer {
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.65s var(--ease-out-expo), background 0.65s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bg-plum {
+      background:
+        radial-gradient(circle at 85% 90%, rgba(168, 62, 128, 0.48) 0%, transparent 56%),
+        radial-gradient(circle at 15% 15%, rgba(44, 24, 52, 0.92) 0%, transparent 62%),
+        linear-gradient(155deg, #341e3d 0%, #572954 48%, #80366c 100%);
+    }
+
+    .bg-calibrate {
+      background: #454245;
+    }
+
+    .bg-poolside {
+      background:
+        radial-gradient(circle at 72% 40%, rgba(62, 124, 168, 0.36) 0%, transparent 60%),
+        linear-gradient(155deg, #162b40 0%, #1d3852 50%, #254b6e 100%);
+    }
+
+    .bg-legal-purple {
+      background:
+        radial-gradient(circle at 20% 80%, rgba(138, 44, 108, 0.46) 0%, transparent 58%),
+        linear-gradient(148deg, #2b1833 0%, #4d224b 54%, #6e2d61 100%);
+    }
+
+    .bg-legal-marsh {
+      background:
+        radial-gradient(circle at 42% 84%, rgba(154, 42, 108, 0.48) 0%, transparent 62%),
+        linear-gradient(158deg, #241329 0%, #421c40 54%, #642656 100%);
+    }
+
+    .scene-art-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(1.03);
+      transition: opacity 0.75s var(--ease-out-expo), transform 1.2s var(--ease-out-expo);
+    }
+
+    .scene-art-layer.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #ambient-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .film-grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 95;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ==========================================================================
+       SCREEN 0: EXACT VIDEO INTRO SEQUENCE
+       ========================================================================== */
+    #boot-screen {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-boot);
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.7s var(--ease-out-expo), transform 0.7s var(--ease-out-expo);
+    }
+
+    #boot-screen.fade-out {
+      opacity: 0;
+      transform: scale(1.05);
+      pointer-events: none;
+    }
+
+    #comic-collage-layer {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      opacity: 0;
+      transform: scale(1.18);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #comic-collage-layer.slam {
+      animation: comicSlam 1.15s var(--ease-out-expo) forwards;
+    }
+
+    @keyframes comicSlam {
+      0% {
+        opacity: 1;
+        transform: scale(1.22) rotate(-1.5deg);
+        filter: saturate(1.4) contrast(1.15);
+      }
+      55% {
+        opacity: 1;
+        transform: scale(1.02) rotate(0deg);
+        filter: saturate(1.25) contrast(1.1);
+      }
+      85% {
+        opacity: 0.85;
+        transform: scale(1.28);
+        filter: blur(4px) brightness(1.5);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.45);
+        filter: blur(12px) brightness(2);
+      }
+    }
+
+    #burst-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .studio-emblem-wrap {
+      position: relative;
+      z-index: 4;
+      width: 108px;
+      height: 108px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.72);
+    }
+
+    .studio-emblem-wrap.reveal {
+      animation: emblemReveal 3.7s var(--ease-out-expo) forwards;
+    }
+
+    @keyframes emblemReveal {
+      0% { opacity: 0; transform: scale(0.72); }
+      16% { opacity: 1; transform: scale(1.05); }
+      28% { transform: scale(1); }
+      85% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.96); }
+    }
+
+    .emblem-glow {
+      position: absolute;
+      inset: -6px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #ff8533 0%, #ff3b8d 55%, #b517ff 100%);
+      filter: blur(20px);
+      opacity: 0;
+      animation: glowPulseSettle 3.2s ease-out forwards;
+    }
+
+    @keyframes glowPulseSettle {
+      0% { opacity: 0; transform: scale(0.88); }
+      20% { opacity: 0.98; transform: scale(1.14); }
+      52% { opacity: 0.45; transform: scale(1.02); }
+      74% { opacity: 0; transform: scale(1); }
+      100% { opacity: 0; }
+    }
+
+    .emblem-box {
+      position: relative;
+      width: 98px;
+      height: 98px;
+      border-radius: 21px;
+      background: #181620;
+      border: 2.5px solid rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: borderSettle 3.2s ease-out forwards;
+    }
+
+    @keyframes borderSettle {
+      0%, 45% {
+        box-shadow: 0 -6px 24px rgba(255, 133, 51, 0.65), 0 8px 26px rgba(232, 74, 138, 0.75), inset 0 0 16px rgba(255, 123, 57, 0.35);
+      }
+      75%, 100% {
+        box-shadow: 0 0 0 rgba(0, 0, 0, 0), inset 0 0 0 rgba(0, 0, 0, 0);
+      }
+    }
+
+    /* ==========================================================================
+       SETUP WIZARD CONTAINER & SHARED TYPOGRAPHY
+       ========================================================================== */
+    #wizard-container {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(24px, 4vw, 48px) clamp(24px, 4.5vw, 56px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s var(--ease-out-expo);
+    }
+
+    #wizard-container.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .step-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(24px, 4vw, 48px) clamp(24px, 4.5vw, 56px);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.4s var(--ease-out-expo), transform 0.4s var(--ease-out-expo);
+    }
+
+    .step-view.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(clamp(2.25rem, 4.5vw, 3.4rem) * var(--ui-scale));
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-white);
+      text-align: center;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28);
+      transition: font-size 0.28s var(--ease-spring);
+    }
+
+    /* ==========================================================================
+       CAROUSEL SELECTOR (< Option > + Pagination Dots)
+       ========================================================================== */
+    .carousel-control {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: min(450px, 88vw);
+    }
+
+    .carousel-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+    }
+
+    .arrow-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text-white);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease-spring), background 0.2s ease;
+    }
+
+    .arrow-btn:hover {
+      background: rgba(255, 255, 255, 0.32);
+      transform: scale(1.12);
+    }
+
+    .arrow-btn:active {
+      transform: scale(0.9);
+    }
+
+    .option-label-wrap {
+      position: relative;
+      flex: 1;
+      text-align: center;
+      overflow: hidden;
+      height: calc(34px * var(--ui-scale));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .option-value {
+      font-family: var(--font-ui);
+      font-weight: 500;
+      font-size: calc(clamp(1.05rem, 1.6vw, 1.25rem) * var(--ui-scale));
+      color: var(--text-white);
+      letter-spacing: 0.01em;
+      transition: font-size 0.28s var(--ease-spring), opacity 0.2s ease, transform 0.25s var(--ease-out-expo);
+    }
+
+    .option-slide-in {
+      animation: optionPop 0.26s var(--ease-out-expo);
+    }
+
+    @keyframes optionPop {
+      0% { opacity: 0; transform: translateY(7px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .dots-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.34);
+      transition: all 0.25s var(--ease-spring);
+      cursor: pointer;
+    }
+
+    .dot.active {
+      background: #ffffff;
+      transform: scale(1.28);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
+    }
+
+    /* ==========================================================================
+       BOTTOM-LEFT LIVE PREVIEW & DESCRIPTION FOOTER
+       ========================================================================== */
+    .bottom-left-anchor {
+      position: fixed;
+      left: clamp(24px, 4.5vw, 56px);
+      bottom: clamp(24px, 4vh, 42px);
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .minimap-preview-box {
+      width: calc(214px * var(--ui-scale));
+      height: calc(128px * var(--ui-scale));
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.44);
+      background: rgba(18, 12, 24, 0.32);
+      backdrop-filter: blur(6px);
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.35s ease, transform 0.35s var(--ease-out-expo), border-color 0.35s ease;
+    }
+
+    .minimap-preview-box.mode-off {
+      opacity: 0.16;
+      border-style: dashed;
+    }
+
+    .minimap-preview-box.mode-dynamic {
+      animation: dynamicRadarPulse 3.2s infinite ease-in-out;
+    }
+
+    @keyframes dynamicRadarPulse {
+      0%, 100% { opacity: 0.95; border-color: rgba(255, 255, 255, 0.55); }
+      50% { opacity: 0.48; border-color: rgba(255, 255, 255, 0.24); }
+    }
+
+    .minimap-streets {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.35) 1px, transparent 1px);
+      background-size: 28px 28px;
+      transform: perspective(180px) rotateX(28deg) scale(1.2);
+      animation: mapScroll 6s linear infinite;
+    }
+
+    @keyframes mapScroll {
+      from { background-position: 0 0; }
+      to { background-position: 0 56px; }
+    }
+
+    .player-blip {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .player-blip::after {
+      content: '';
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 9px solid #2b1a30;
+      transform: translateY(-1px);
+    }
+
+    .subtitle-preview-stage {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(72px, 11vh, 110px);
+      transform: translateX(-50%);
+      z-index: 54;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 0.28s ease, transform 0.28s var(--ease-spring);
+    }
+
+    .subtitle-pill {
+      display: inline-block;
+      background: rgba(10, 8, 14, 0.76);
+      padding: 8px 18px;
+      border-radius: 6px;
+      color: #ffffff;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .helper-caption {
+      font-size: calc(clamp(0.88rem, 1.15vw, 1.02rem) * var(--ui-scale));
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.88);
+      letter-spacing: 0.01em;
+      transition: font-size 0.28s var(--ease-spring);
+    }
+
+    /* ==========================================================================
+       AUTHENTIC PS5 DUALSENSE GLYPHS & BOTTOM-RIGHT ACTION PROMPTS
+       ========================================================================== */
+    .bottom-right-prompts {
+      position: fixed;
+      right: clamp(24px, 4.5vw, 56px);
+      bottom: clamp(24px, 4vh, 42px);
+      z-index: 60;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 18px;
+    }
+
+    .prompt-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-white);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(clamp(0.95rem, 1.25vw, 1.12rem) * var(--ui-scale));
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 6px 9px;
+      border-radius: 6px;
+      transition: opacity 0.2s ease, transform 0.15s var(--ease-spring), background 0.2s ease;
+    }
+
+    .prompt-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .prompt-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .prompt-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .ps-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #dcdce2 100%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 1px 1px #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ps-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .ps-stick {
+      width: 24px;
+      height: 22px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #dcdce2 100%);
+      color: #18171e;
+      font-family: var(--font-ui);
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .ps-options-pill {
+      padding: 2px 8px;
+      height: 20px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #dcdce2 100%);
+      color: #18171e;
+      font-family: var(--font-ui);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+      vertical-align: middle;
+    }
+
+    /* ==========================================================================
+       STEP 4: BRIGHTNESS CALIBRATION SCREEN
+       ========================================================================== */
+    .brightness-panel {
+      position: fixed;
+      top: clamp(24px, 4vh, 42px);
+      left: clamp(24px, 4.5vw, 56px);
+      width: min(360px, 86vw);
+      background: rgba(24, 23, 27, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      padding: 18px 20px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    .brightness-header {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(1.3rem * var(--ui-scale));
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: calc(0.92rem * var(--ui-scale));
+      margin-bottom: 10px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .slider-track-wrap {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    input[type="range"].cal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].cal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(232, 74, 138, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].cal-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.22);
+    }
+
+    .brightness-desc {
+      font-size: calc(0.84rem * var(--ui-scale));
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .calibration-target {
+      width: clamp(210px, 26vw, 295px);
+      height: clamp(210px, 26vw, 295px);
+      border-radius: 36px;
+      background: #141316;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    }
+
+    .calibration-watermark {
+      width: 58%;
+      height: 58%;
+      opacity: 0.06;
+      transition: opacity 0.08s linear;
+    }
+
+    /* ==========================================================================
+       STEP 5: FINISH SETUP?
+       ========================================================================== */
+    .finish-card {
+      max-width: 540px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .finish-copy {
+      font-size: calc(clamp(0.95rem, 1.3vw, 1.1rem) * var(--ui-scale));
+      line-height: 1.55;
+      color: rgba(245, 248, 252, 0.9);
+    }
+
+    .finish-copy strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       STEPS 6 & 7: TWO-COLUMN LEGAL NOTICES & POLICIES
+       ========================================================================== */
+    .legal-layout {
+      width: min(1160px, 92vw);
+      height: min(640px, 74vh);
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) 1fr;
+      gap: clamp(28px, 5vw, 76px);
+      align-items: start;
+      padding-top: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .step-view {
+        padding: calc(18px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(84px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px));
+      }
+
+      .step-title {
+        font-size: calc(clamp(1.75rem, 6.5vw, 2.5rem) * var(--ui-scale));
+        margin-bottom: 12px;
+      }
+
+      .bottom-left-anchor {
+        left: calc(16px + env(safe-area-inset-left, 0px));
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        max-width: calc(100vw - 32px);
+      }
+
+      .minimap-preview-box {
+        width: calc(150px * var(--ui-scale));
+        height: calc(90px * var(--ui-scale));
+      }
+
+      .bottom-right-prompts {
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        left: calc(16px + env(safe-area-inset-left, 0px));
+        gap: 10px;
+      }
+
+      .prompt-btn {
+        font-size: calc(clamp(0.8rem, 3.2vw, 0.98rem) * var(--ui-scale));
+        padding: 5px 7px;
+      }
+
+      .brightness-panel {
+        top: calc(16px + env(safe-area-inset-top, 0px));
+        left: calc(16px + env(safe-area-inset-left, 0px));
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        width: auto;
+        padding: 14px 16px;
+      }
+
+      .calibration-target {
+        width: min(190px, 46vw);
+        height: min(190px, 46vw);
+        margin-top: 90px;
+        border-radius: 26px;
+      }
+
+      .legal-header-bar {
+        top: calc(14px + env(safe-area-inset-top, 0px));
+        left: calc(16px + env(safe-area-inset-left, 0px));
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        font-size: calc(clamp(1.25rem, 5vw, 1.65rem) * var(--ui-scale));
+      }
+
+      .legal-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+        max-height: calc(100dvh - 145px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 14px;
+        padding-top: 38px;
+      }
+
+      .legal-nav-col,
+      .legal-doc-col {
+        margin-top: 6px;
+        max-height: none;
+      }
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
+      .step-title {
+        font-size: calc(clamp(1.5rem, 4.5vh, 2.2rem) * var(--ui-scale));
+        margin-bottom: 8px;
+      }
+
+      .calibration-target {
+        width: min(140px, 28vh);
+        height: min(140px, 28vh);
+        margin-top: 0;
+      }
+
+      .brightness-panel {
+        top: 12px;
+        left: 16px;
+        width: min(300px, 42vw);
+        padding: 12px 14px;
+      }
+
+      .bottom-left-anchor {
+        bottom: 14px;
+        left: 20px;
+      }
+
+      .minimap-preview-box {
+        width: calc(120px * var(--ui-scale));
+        height: calc(72px * var(--ui-scale));
+      }
+
+      .bottom-right-prompts {
+        bottom: 14px;
+        right: 20px;
+        left: auto;
+      }
+    }
+
+    .legal-header-bar {
+      position: fixed;
+      top: clamp(24px, 4vh, 42px);
+      left: clamp(24px, 4.5vw, 56px);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(clamp(1.6rem, 2.6vw, 2.15rem) * var(--ui-scale));
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .legal-nav-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .legal-tab-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(255, 255, 255, 0.88);
+      font-family: var(--font-ui);
+      font-size: calc(0.95rem * var(--ui-scale));
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.22s var(--ease-out-expo);
+    }
+
+    .legal-tab-btn.active {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.22) 100%);
+      color: #1c1324;
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .legal-tab-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .legal-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.16);
+      margin: 6px 0;
+    }
+
+    .legal-doc-col {
+      margin-top: 26px;
+      max-height: 54vh;
+      overflow-y: auto;
+      padding-right: 12px;
+    }
+
+    .legal-doc-col::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .legal-doc-col::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+    }
+
+    .legal-doc-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(1.35rem * var(--ui-scale));
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .legal-doc-body p {
+      font-size: calc(0.94rem * var(--ui-scale));
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.88);
+      margin-bottom: 14px;
+    }
+
+    .policy-group-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(1.05rem * var(--ui-scale));
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.92);
+      margin-top: 6px;
+    }
+
+    .policy-check-card {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .policy-check-card.focused,
+    .policy-check-card:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    .custom-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 3px;
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s var(--ease-spring);
+      background: rgba(0, 0, 0, 0.22);
+      color: transparent;
+      font-weight: 800;
+    }
+
+    .policy-check-card.checked .custom-checkbox {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #24142b;
+    }
+
+    .policy-check-text {
+      font-size: calc(0.9rem * var(--ui-scale));
+      line-height: 1.38;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .countdown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #ffffff;
+    }
+
+    .spinner-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #ffffff;
+      animation: spinLoader 0.85s linear infinite;
+    }
+
+    @keyframes spinLoader {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ==========================================================================
+       SCREEN 8A: DARK LOADING SPINNER SCREEN
+       ========================================================================== */
+    #loading-spinner-screen {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-loading);
+      z-index: 85;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #loading-spinner-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .corner-spinner {
+      position: fixed;
+      right: 34px;
+      bottom: 34px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.16);
+      border-top-color: rgba(255, 255, 255, 0.92);
+      animation: spinLoader 0.85s linear infinite;
+    }
+
+    /* ==========================================================================
+       SCREEN 9: FULL-SCREEN VIDEO AFTER ACCEPTING LAST POLICY
+       (NO BUTTONS DURING PLAY, NO SEEKING ALLOWED)
+       ========================================================================== */
+    #prologue-video-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: #000000;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+
+    #prologue-video-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #prologue-video {
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      max-height: 100dvh;
+      object-fit: contain;
+      border: none;
+      display: block;
+      background: #000000;
+      pointer-events: none;
+    }
+
+    /* Hide native controls so no buttons or scrubber appear during video playback */
+    #prologue-video::-webkit-media-controls,
+    #prologue-video::-webkit-media-controls-enclosure,
+    #prologue-video::-webkit-media-controls-panel {
+      display: none !important;
+      -webkit-appearance: none;
+    }
+
+    /* Right-Corner Main Menu Button Displayed ONLY After Video Ends */
+    #post-video-main-menu-btn {
+      position: fixed;
+      right: clamp(24px, 4.5vw, 56px);
+      bottom: clamp(24px, 4vh, 42px);
+      z-index: 220;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 22px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: rgba(24, 22, 32, 0.88);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: calc(1.15rem * var(--ui-scale));
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s var(--ease-spring), background 0.2s ease;
+    }
+
+    #post-video-main-menu-btn.visible {
+      display: inline-flex;
+      animation: menuBtnPop 0.35s var(--ease-out-expo);
+    }
+
+    #post-video-main-menu-btn:hover {
+      background: #e84a8a;
+      border-color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    @keyframes menuBtnPop {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Main Menu Overlay (Shown when clicking right-corner Main Menu button after video ends) */
+    #main-menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 215;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background:
+        radial-gradient(circle at 75% 25%, rgba(232, 74, 138, 0.28) 0%, transparent 55%),
+        linear-gradient(155deg, #171222 0%, #2b1836 55%, #161420 100%);
+    }
+
+    #main-menu-overlay.active {
+      display: flex;
+    }
+
+    .main-menu-logo {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(3rem, 7vw, 5.2rem);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 28px rgba(232, 74, 138, 0.55);
+    }
+
+    .main-menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: min(320px, 84vw);
+    }
+
+    .main-menu-item {
+      padding: 14px 20px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .main-menu-item:hover {
+      background: rgba(255, 255, 255, 0.95);
+      color: #1a1224;
+    }
+
+    /* Settings Summary Drawer Modal (Step 5 OPTIONS) */
+    #settings-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 16, 0.78);
+      backdrop-filter: blur(12px);
+      z-index: 110;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    #settings-modal.open {
+      display: flex;
+    }
+
+    .settings-modal-card {
+      width: min(460px, 92vw);
+      background: #23182b;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 24px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .settings-modal-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 10px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.95rem;
+    }
+
+    .summary-row span:first-child { color: var(--text-muted); }
+    .summary-row span:last-child { font-weight: 600; color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Dynamic Atmospheric Backgrounds -->
+    <div id="backdrop" class="backdrop-layer bg-plum"></div>
+
+    <!-- SCENE 5 BACKGROUND -->
+    <svg id="bg-art-flamingo" class="scene-art-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="poolRipple" cx="62%" cy="55%" r="55%">
+          <stop offset="0%" stop-color="#3c7aa6" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#132638" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="flamingoFade" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6fa8d6" stop-opacity="0.22"/>
+          <stop offset="60%" stop-color="#4e82ad" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#223e59" stop-opacity="0.08"/>
+        </linearGradient>
+        <linearGradient id="chromeRail" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#9cc6e8" stop-opacity="0.28"/>
+          <stop offset="50%" stop-color="#ffffff" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#5c8ab0" stop-opacity="0.14"/>
+        </linearGradient>
+      </defs>
+      <rect width="1600" height="900" fill="url(#poolRipple)"/>
+      <ellipse cx="420" cy="680" rx="520" ry="140" fill="none" stroke="#85bce6" stroke-opacity="0.08" stroke-width="2"/>
+      <ellipse cx="1180" cy="720" rx="440" ry="120" fill="none" stroke="#85bce6" stroke-opacity="0.11" stroke-width="3"/>
+      <g opacity="0.72">
+        <path d="M-20 430 L300 585 L360 920 L-20 920 Z" fill="#0e1d2b" fill-opacity="0.52"/>
+        <path d="M-20 430 L300 585 L285 605 L-20 452 Z" fill="#6396bf" fill-opacity="0.16"/>
+        <rect x="195" y="610" width="92" height="10" rx="4" transform="rotate(24 195 610)" fill="url(#chromeRail)"/>
+        <rect x="208" y="675" width="92" height="10" rx="4" transform="rotate(24 208 675)" fill="url(#chromeRail)" opacity="0.75"/>
+        <rect x="220" y="740" width="92" height="10" rx="4" transform="rotate(24 220 740)" fill="url(#chromeRail)" opacity="0.45"/>
+        <path d="M125 515 C125 415, 195 425, 195 535 L235 830" fill="none" stroke="url(#chromeRail)" stroke-width="11" stroke-linecap="round"/>
+        <path d="M210 558 C210 455, 282 465, 282 578 L322 865" fill="none" stroke="url(#chromeRail)" stroke-width="11" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(890, 95)" opacity="0.88">
+        <ellipse cx="320" cy="645" rx="290" ry="68" fill="#091521" fill-opacity="0.45"/>
+        <path d="M90 540 C85 455, 200 410, 345 415 C490 420, 595 475, 585 555 C575 635, 455 675, 315 670 C175 665, 95 620, 90 540 Z"
+              fill="url(#flamingoFade)" stroke="#95c4e8" stroke-opacity="0.2" stroke-width="3"/>
+        <ellipse cx="338" cy="532" rx="135" ry="58" fill="#172e44" fill-opacity="0.58" stroke="#85bce6" stroke-opacity="0.16" stroke-width="2"/>
+        <path d="M365 445 C445 435, 535 468, 558 518 C515 538, 435 532, 385 498 Z"
+              fill="#8ec0e6" fill-opacity="0.12" stroke="#9ecbf0" stroke-opacity="0.18" stroke-width="2"/>
+        <path d="M555 485 L625 448 L585 535 Z" fill="url(#flamingoFade)"/>
+        <path d="M165 515 C115 435, 118 275, 165 180 C198 112, 268 92, 305 135 C332 166, 322 212, 285 224 C252 234, 224 206, 212 248 C196 305, 218 425, 252 495 Z"
+              fill="url(#flamingoFade)" stroke="#9ecbf0" stroke-opacity="0.22" stroke-width="2.5"/>
+        <path d="M304 142 C345 148, 368 178, 355 215 C342 212, 328 196, 316 196 C305 196, 296 184, 304 142 Z"
+              fill="#5d90ba" fill-opacity="0.24"/>
+        <circle cx="278" cy="154" r="6" fill="#a8d4f5" fill-opacity="0.26"/>
+      </g>
+    </svg>
+
+    <!-- SCENE 6 BACKGROUND -->
+    <svg id="bg-art-motel" class="scene-art-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <g opacity="0.45">
+        <path d="M640 900 L655 540 M655 540 C610 510, 560 525, 530 555 M655 540 C695 505, 745 515, 780 545 M655 540 C625 485, 580 475, 545 490 M655 540 C690 480, 735 475, 765 495"
+              stroke="#1a0c21" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <polygon points="-20,380 580,535 580,910 -20,910" fill="#1c0d24"/>
+        <polygon points="-20,365 595,525 595,542 -20,384" fill="#a63c82" fill-opacity="0.45"/>
+        <polygon points="-20,545 580,655 580,672 -20,565" fill="#120718"/>
+        <polygon points="65,435 135,453 135,552 65,535" fill="#5e2454"/>
+        <polygon points="185,465 255,483 255,580 185,563" fill="#46193f"/>
+        <polygon points="315,498 385,516 385,608 315,592" fill="#6b285e"/>
+        <polygon points="440,530 505,547 505,635 440,619" fill="#46193f"/>
+        <polygon points="65,615 135,630 135,765 65,752" fill="#3a1434"/>
+        <polygon points="185,640 255,655 255,785 185,772" fill="#59214e"/>
+        <polygon points="315,668 385,682 385,808 315,795" fill="#3a1434"/>
+        <rect x="520" y="340" width="38" height="190" rx="6" fill="#240f2e" stroke="#d952a4" stroke-opacity="0.45" stroke-width="2"/>
+      </g>
+    </svg>
+
+    <!-- SCENE 7 BACKGROUND -->
+    <svg id="bg-art-gator" class="scene-art-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <g opacity="0.48">
+        <ellipse cx="760" cy="790" rx="620" ry="75" fill="none" stroke="#c94b96" stroke-opacity="0.22" stroke-width="3"/>
+        <ellipse cx="780" cy="810" rx="460" ry="48" fill="none" stroke="#c94b96" stroke-opacity="0.18" stroke-width="2"/>
+        <path d="M290 795 C340 772, 420 765, 495 768 C525 742, 565 738, 595 758 C655 744, 735 732, 825 734 C925 736, 1025 756, 1135 778 C1225 795, 1310 782, 1385 768 C1335 805, 1235 825, 1110 818 C960 810, 790 815, 615 812 C475 810, 355 812, 290 795 Z"
+              fill="#190a21"/>
+        <path d="M640 742 L658 724 L676 740 L696 720 L715 737 L736 718 L756 735 L778 718 L798 736 L820 722 L840 739"
+              fill="none" stroke="#2a1136" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="556" cy="752" r="4" fill="#ff7bc3" fill-opacity="0.5"/>
+      </g>
+    </svg>
+
+    <canvas id="ambient-canvas"></canvas>
+    <div class="film-grain"></div>
+
+    <!-- SCREEN 0: BOOT SEQUENCE -->
+    <section id="boot-screen" aria-label="Vice City Boot Sequence">
+      <svg id="comic-collage-layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="collageSun" cx="50%" cy="55%" r="55%">
+            <stop offset="0%" stop-color="#ffbe3b"/>
+            <stop offset="48%" stop-color="#ff4d79"/>
+            <stop offset="100%" stop-color="#2c123d"/>
+          </radialGradient>
+        </defs>
+        <rect width="1600" height="900" fill="url(#collageSun)"/>
+        <g opacity="0.28" fill="#ffffff">
+          <polygon points="800,450 0,0 240,0"/>
+          <polygon points="800,450 520,0 740,0"/>
+          <polygon points="800,450 1050,0 1320,0"/>
+          <polygon points="800,450 1600,140 1600,390"/>
+          <polygon points="800,450 1600,680 1340,900"/>
+          <polygon points="800,450 640,900 320,900"/>
+          <polygon points="800,450 0,720 0,460"/>
+        </g>
+        <g transform="translate(140, 120) rotate(-11)">
+          <rect width="340" height="120" rx="22" fill="#e63946" stroke="#ffffff" stroke-width="10"/>
+          <text x="170" y="82" text-anchor="middle" fill="#ffd166" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="76" letter-spacing="4">VICE OIL</text>
+        </g>
+        <g transform="translate(1080, 110) rotate(9)">
+          <rect width="380" height="120" rx="22" fill="#1d3557" stroke="#ffffff" stroke-width="10"/>
+          <text x="190" y="82" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="72" letter-spacing="4">FREEDOM</text>
+        </g>
+        <path d="M470 430 C570 310, 690 330, 800 390 C910 330, 1030 310, 1130 430 C1030 465, 920 460, 800 500 C680 460, 570 465, 470 430 Z"
+              fill="#ffb703" stroke="#1a1220" stroke-width="12"/>
+        <path d="M260 770 L360 630 L640 595 L1020 595 L1290 650 L1360 770 Z" fill="#181222" stroke="#ffffff" stroke-width="10"/>
+        <circle cx="480" cy="775" r="78" fill="#111" stroke="#ffd166" stroke-width="14"/>
+        <circle cx="1140" cy="775" r="78" fill="#111" stroke="#ffd166" stroke-width="14"/>
+        <text x="800" y="720" text-anchor="middle" fill="#ff4d8d" stroke="#ffffff" stroke-width="3" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="96" letter-spacing="6">VICE CITY</text>
+      </svg>
+
+      <canvas id="burst-canvas"></canvas>
+
+      <div id="studio-emblem" class="studio-emblem-wrap">
+        <div class="emblem-glow"></div>
+        <div class="emblem-box">
+          <svg width="60" height="60" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13 15H24.5L31.5 39.5L38.5 15H50L37.2 50H25.8L13 15Z" fill="#FFFFFF"/>
+            <path d="M47 36L49.2 41.2L54.8 41.7L50.5 45.4L51.8 50.9L47 47.9L42.2 50.9L43.5 45.4L39.2 41.7L44.8 41.2L47 36Z" fill="#E84A8A" stroke="#FFFFFF" stroke-width="1.5"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIRST-TIME SETUP WIZARD (STEPS 1 THROUGH 7) -->
+    <main id="wizard-container">
+      <section id="step-1" class="step-view active">
+        <h1 class="step-title">NAVIGATION EXPERIENCE</h1>
+        <div class="carousel-control">
+          <div class="carousel-row">
+            <button class="arrow-btn" data-dir="-1" aria-label="Previous Option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="option-label-wrap">
+              <span id="nav-option-text" class="option-value">Minimap (Dynamic)</span>
+            </div>
+            <button class="arrow-btn" data-dir="1" aria-label="Next Option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div id="nav-dots" class="dots-row">
+            <span class="dot active" data-idx="0"></span>
+            <span class="dot" data-idx="1"></span>
+            <span class="dot" data-idx="2"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="step-2" class="step-view">
+        <h1 class="step-title">UI TEXT SIZE</h1>
+        <div class="carousel-control">
+          <div class="carousel-row">
+            <button class="arrow-btn" data-dir="-1" aria-label="Previous Option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="option-label-wrap">
+              <span id="textsize-option-text" class="option-value">Small (Default)</span>
+            </div>
+            <button class="arrow-btn" data-dir="1" aria-label="Next Option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div id="textsize-dots" class="dots-row">
+            <span class="dot active" data-idx="0"></span>
+            <span class="dot" data-idx="1"></span>
+            <span class="dot" data-idx="2"></span>
+            <span class="dot" data-idx="3"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="step-3" class="step-view">
+        <h1 class="step-title">SUBTITLES</h1>
+        <div class="carousel-control">
+          <div class="carousel-row">
+            <button class="arrow-btn" data-dir="-1" aria-label="Previous Option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="option-label-wrap">
+              <span id="subtitles-option-text" class="option-value">Off (Default)</span>
+            </div>
+            <button class="arrow-btn" data-dir="1" aria-label="Next Option">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div id="subtitles-dots" class="dots-row">
+            <span class="dot active" data-idx="0"></span>
+            <span class="dot" data-idx="1"></span>
+            <span class="dot" data-idx="2"></span>
+            <span class="dot" data-idx="3"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="step-4" class="step-view">
+        <div class="brightness-panel">
+          <div class="brightness-header">BRIGHTNESS</div>
+          <div class="slider-meta">
+            <span>Brightness Level</span>
+            <strong id="brightness-val-readout">15</strong>
+          </div>
+          <div class="slider-track-wrap">
+            <input id="brightness-slider" class="cal-slider" type="range" min="1" max="30" value="15" />
+          </div>
+          <p class="brightness-desc">Adjust the value until the symbol is barely visible.</p>
+        </div>
+
+        <div class="calibration-target">
+          <svg id="calibration-logo" class="calibration-watermark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13 15H24.5L31.5 39.5L38.5 15H50L37.2 50H25.8L13 15Z" fill="#FFFFFF"/>
+            <path d="M47 36L49.2 41.2L54.8 41.7L50.5 45.4L51.8 50.9L47 47.9L42.2 50.9L43.5 45.4L39.2 41.7L44.8 41.2L47 36Z" fill="#FFFFFF"/>
+          </svg>
+        </div>
+      </section>
+
+      <section id="step-5" class="step-view">
+        <h1 class="step-title">FINISH SETUP?</h1>
+        <div class="finish-card">
+          <p class="finish-copy">
+            The default controls for <strong>Vice City</strong> now use <span class="ps-stick">L3</span> to run and sprint, but can be changed at any time.
+          </p>
+          <p class="finish-copy">
+            The UI and gameplay are also <strong>highly customizable</strong> to suit your preferences.
+          </p>
+          <p class="finish-copy">
+            Explore settings <span class="ps-options-pill">OPTIONS</span> before you begin, or press <span class="ps-btn" aria-label="Cross"><svg viewBox="0 0 24 24" fill="none" stroke="#3b7be3" stroke-width="3.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span> to continue.
+          </p>
+        </div>
+      </section>
+
+      <section id="step-6" class="step-view">
+        <div class="legal-header-bar">LEGAL NOTICES</div>
+        <div class="legal-layout">
+          <div class="legal-nav-col">
+            <button id="notice-tab-copyright" class="legal-tab-btn active">
+              <span>Copyright</span>
+            </button>
+            <button id="notice-tab-photo" class="legal-tab-btn">
+              <span>Photosensitivity Health Warning</span>
+              <span id="photo-check-icon" style="display:none; font-weight:800;">✓</span>
+            </button>
+            <div class="legal-divider"></div>
+            <button id="notice-next-btn" class="legal-tab-btn">
+              <span>Next</span>
+              <span>›</span>
+            </button>
+          </div>
+
+          <div class="legal-doc-col">
+            <h2 id="notice-doc-title" class="legal-doc-title">COPYRIGHT</h2>
+            <div id="notice-doc-body" class="legal-doc-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="step-7" class="step-view">
+        <div class="legal-header-bar">VICE CITY LEGAL TERMS &amp; POLICIES</div>
+        <div class="legal-layout">
+          <div class="legal-nav-col">
+            <div class="policy-group-label">PRIVACY POLICY</div>
+            <div id="check-privacy" class="policy-check-card focused" role="checkbox" aria-checked="false" tabindex="0">
+              <div class="custom-checkbox">✓</div>
+              <div class="policy-check-text">I acknowledge that I have read and understand the Privacy Policy</div>
+            </div>
+
+            <div class="policy-group-label" style="margin-top: 10px;">TERMS OF SERVICE</div>
+            <div id="check-terms" class="policy-check-card" role="checkbox" aria-checked="false" tabindex="0">
+              <div class="custom-checkbox">✓</div>
+              <div class="policy-check-text">I have read and agree to the Terms of Service</div>
+            </div>
+
+            <div class="legal-divider"></div>
+            <button id="policy-confirm-btn" class="legal-tab-btn" disabled>
+              <span>Confirm</span>
+              <span>›</span>
+            </button>
+          </div>
+
+          <div id="policy-doc-scroll" class="legal-doc-col">
+            <h2 id="policy-doc-title" class="legal-doc-title">PRIVACY POLICY</h2>
+            <div id="policy-doc-body" class="legal-doc-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <div id="bottom-left-anchor" class="bottom-left-anchor">
+        <div id="minimap-preview" class="minimap-preview-box mode-dynamic">
+          <div class="minimap-streets"></div>
+          <div class="player-blip"></div>
+        </div>
+        <div id="helper-caption" class="helper-caption">Minimap displays dynamically or on demand.</div>
+      </div>
+
+      <div id="subtitle-preview-stage" class="subtitle-preview-stage" style="display:none;">
+        <div id="subtitle-sample-pill" class="subtitle-pill">“Okay...”</div>
+      </div>
+
+      <div id="bottom-right-prompts" class="bottom-right-prompts"></div>
+    </main>
+
+    <!-- SCREEN 8A: BRIEF LOADING SPINNER -->
+    <section id="loading-spinner-screen" aria-label="Loading Video">
+      <div class="corner-spinner"></div>
+    </section>
+
+    <!-- SCREEN 9: FULL-SCREEN VIDEO AFTER ACCEPTING LAST POLICY (NO BUTTONS DURING PLAY, NO SEEKING) -->
+    <section id="prologue-video-screen" aria-label="Vice City Video">
+      <video
+        id="prologue-video"
+        playsinline
+        autoplay
+        preload="auto"
+        disablePictureInPicture
+        controlsList="nodownload noplaybackrate nofullscreen noremoteplayback"
+      ></video>
+    </section>
+
+    <!-- RIGHT-CORNER MAIN MENU BUTTON (SHOWN ONLY AFTER VIDEO ENDS) -->
+    <button id="post-video-main-menu-btn" type="button">
+      <span>MAIN MENU</span>
+      <span>›</span>
+    </button>
+
+    <!-- MAIN MENU OVERLAY (SHOWN AFTER CLICKING MAIN MENU BUTTON) -->
+    <div id="main-menu-overlay" aria-label="Main Menu">
+      <div class="main-menu-logo">VICE CITY</div>
+      <div class="main-menu-actions">
+        <button class="main-menu-item" id="menu-replay-video-btn" type="button">Replay Video</button>
+        <button class="main-menu-item" id="menu-setup-wizard-btn" type="button">Setup Wizard</button>
+        <button class="main-menu-item" id="menu-settings-btn" type="button">Preferences</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS SUMMARY MODAL (STEP 5 OPTIONS BUTTON) -->
+    <div id="settings-modal">
+      <div class="settings-modal-card">
+        <h3>Configured Preferences</h3>
+        <div class="summary-row"><span>Navigation Experience</span><span id="sum-nav">Minimap (Dynamic)</span></div>
+        <div class="summary-row"><span>UI Text Size</span><span id="sum-text">Small (Default)</span></div>
+        <div class="summary-row"><span>Subtitles</span><span id="sum-subs">Off (Default)</span></div>
+        <div class="summary-row"><span>Brightness Level</span><span id="sum-bright">15 / 30</span></div>
+        <div style="margin-top: 20px; display:flex; justify-content:flex-end;">
+          <button id="close-settings-btn" class="prompt-btn">
+            <span>CLOSE</span>
+            <span class="ps-btn"><svg viewBox="0 0 24 24" fill="none" stroke="#e04f5f" stroke-width="3.2"><circle cx="12" cy="12" r="6.5"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       VIDEO LOCATION PLACEHOLDER (REPLACE WITH YOUR SPECIFIC VIDEO URL / PATH)
+       ========================================================================== */
+    const VIDEO_SOURCE_URL = "file:///C:/Users/Kemira%20Nimsara/Downloads/vidssave.com%20GTA%206%20-%20Intro%20Scene%20&%20Opening%20Titles%201080P.mp4";
+
+    /* ==========================================================================
+       1. PS5 DUALSENSE SYNTHESIZED WEB AUDIO ENGINE
+       ========================================================================== */
+    class PS5AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone({ freq = 520, endFreq = null, duration = 0.08, type = 'sine', gain = 0.08, delay = 0 }) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const amp = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+
+        amp.gain.setValueAtTime(0.0001, now);
+        amp.gain.linearRampToValueAtTime(gain, now + 0.006);
+        amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(amp);
+        amp.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playBootImpact() {
+        this.playTone({ freq: 135, endFreq: 36, duration: 0.85, type: 'triangle', gain: 0.16 });
+        this.playTone({ freq: 523.25, duration: 0.7, type: 'sine', gain: 0.05, delay: 0.25 });
+        this.playTone({ freq: 659.25, duration: 0.8, type: 'sine', gain: 0.05, delay: 0.35 });
+        this.playTone({ freq: 1046.5, duration: 0.9, type: 'sine', gain: 0.04, delay: 0.45 });
+      }
+
+      playTick() {
+        this.playTone({ freq: 880, endFreq: 540, duration: 0.038, type: 'sine', gain: 0.07 });
+        this.playTone({ freq: 1760, duration: 0.02, type: 'triangle', gain: 0.03 });
+      }
+
+      playCrossConfirm() {
+        this.playTone({ freq: 659.25, duration: 0.085, type: 'sine', gain: 0.08 });
+        this.playTone({ freq: 987.77, duration: 0.14, type: 'sine', gain: 0.07, delay: 0.045 });
+      }
+
+      playCircleBack() {
+        this.playTone({ freq: 523.25, endFreq: 349.23, duration: 0.11, type: 'sine', gain: 0.08 });
+      }
+
+      playSquareReset() {
+        this.playTone({ freq: 440, duration: 0.06, type: 'triangle', gain: 0.07 });
+        this.playTone({ freq: 587.33, duration: 0.08, type: 'triangle', gain: 0.06, delay: 0.04 });
+      }
+
+      playLockedBuzz() {
+        this.playTone({ freq: 165, endFreq: 130, duration: 0.12, type: 'sawtooth', gain: 0.05 });
+      }
+
+      playCheck(checked) {
+        if (checked) {
+          this.playTone({ freq: 587.33, duration: 0.07, type: 'sine', gain: 0.08 });
+          this.playTone({ freq: 880, duration: 0.12, type: 'sine', gain: 0.08, delay: 0.05 });
+        } else {
+          this.playCircleBack();
+        }
+      }
+
+      playConfirmBig() {
+        this.playTone({ freq: 329.63, duration: 0.2, type: 'triangle', gain: 0.09 });
+        this.playTone({ freq: 493.88, duration: 0.25, type: 'sine', gain: 0.09, delay: 0.06 });
+        this.playTone({ freq: 659.25, duration: 0.35, type: 'sine', gain: 0.1, delay: 0.12 });
+        this.playTone({ freq: 987.77, duration: 0.45, type: 'sine', gain: 0.07, delay: 0.18 });
+      }
+    }
+
+    const sfx = new PS5AudioEngine();
+    ['pointerdown', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, () => sfx.init(), { once: true });
+    });
+
+    /* ==========================================================================
+       2. PS5 DUALSENSE INLINE SVG GLYPH HELPERS
+       ========================================================================== */
+    const PS5_GLYPHS = {
+      cross: `<span class="ps-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#3b7be3" stroke-width="3.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span>`,
+      circle: `<span class="ps-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#e04f5f" stroke-width="3.2"><circle cx="12" cy="12" r="6.5"/></svg></span>`,
+      square: `<span class="ps-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#d9629c" stroke-width="3.1" stroke-linejoin="round"><rect x="6.5" y="6.5" width="11" height="11"/></svg></span>`,
+      dpadLR: `<span class="ps-stick" aria-hidden="true">◀▶</span>`,
+      rStick: `<span class="ps-stick" aria-hidden="true">R</span>`,
+      options: `<span class="ps-options-pill" aria-hidden="true">OPTIONS</span>`
+    };
+
+    /* ==========================================================================
+       3. WIZARD STATE & OPTION DEFINITIONS
+       ========================================================================== */
+    const state = {
+      currentStep: 1,
+      navIndex: 0,
+      textSizeIndex: 0,
+      subtitlesIndex: 0,
+      brightness: 15,
+      noticeTab: 'copyright',
+      photoTimerDone: false,
+      photoTimerRunning: false,
+      privacyChecked: false,
+      termsChecked: false,
+      focusedPolicyItem: 0
+    };
+
+    const NAV_OPTIONS = [
+      { label: 'Minimap (Dynamic)', desc: 'Minimap displays dynamically or on demand.', mode: 'mode-dynamic' },
+      { label: 'Minimap (Always On)', desc: 'Minimap remains visible on screen at all times.', mode: 'mode-on' },
+      { label: 'Minimap (Off)', desc: 'Minimap is hidden for an unobstructed view.', mode: 'mode-off' }
+    ];
+
+    const TEXT_SIZE_OPTIONS = [
+      { label: 'Small (Default)', desc: 'Text and icons are balanced in size.', scale: 1 },
+      { label: 'Medium', desc: 'Text and icons are medium in size.', scale: 1.1 },
+      { label: 'Large', desc: 'Some text is larger in size.', scale: 1.2 },
+      { label: 'Extra Large', desc: 'Text and icons are maximum size.', scale: 1.28 }
+    ];
+
+    const SUBTITLE_OPTIONS = [
+      { label: 'Off (Default)', desc: 'More options available in the Settings menu.', fontSize: null },
+      { label: 'Small', desc: 'More options available in the Settings menu.', fontSize: '15px' },
+      { label: 'Medium', desc: 'More options available in the Settings menu.', fontSize: '19px' },
+      { label: 'Large', desc: 'More options available in the Settings menu.', fontSize: '23px' }
+    ];
+
+    /* ==========================================================================
+       4. BOOT SEQUENCE
+       ========================================================================== */
+    const bootScreen = document.getElementById('boot-screen');
+    const comicCollageLayer = document.getElementById('comic-collage-layer');
+    const studioEmblem = document.getElementById('studio-emblem');
+    const burstCanvas = document.getElementById('burst-canvas');
+    const bCtx = burstCanvas.getContext('2d');
+    const wizardContainer = document.getElementById('wizard-container');
+    let bootTimers = [];
+
+    function resizeBurstCanvas() {
+      burstCanvas.width = window.innerWidth;
+      burstCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeBurstCanvas);
+    resizeBurstCanvas();
+
+    function runComicNeonBurst() {
+      const cx = burstCanvas.width / 2;
+      const cy = burstCanvas.height / 2;
+      const colors = ['#ff7b39', '#e84a8a', '#9b26ff', '#ffd166', '#ff3b7f'];
+      const shards = Array.from({ length: 48 }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.25;
+        const speed = 8 + Math.random() * 16;
+        return {
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          width: 3 + Math.random() * 9,
+          color: colors[i % colors.length],
+          alpha: 1
+        };
+      });
+
+      let frame = 0;
+      function drawBurst() {
+        frame++;
+        bCtx.clearRect(0, 0, burstCanvas.width, burstCanvas.height);
+
+        if (frame < 32) {
+          const flashAlpha = (1 - frame / 32) * 0.68;
+          const grad = bCtx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(cx, cy) * 0.95);
+          grad.addColorStop(0, `rgba(255, 140, 66, ${flashAlpha})`);
+          grad.addColorStop(0.45, `rgba(232, 74, 138, ${flashAlpha * 0.88})`);
+          grad.addColorStop(1, 'rgba(26, 24, 32, 0)');
+          bCtx.fillStyle = grad;
+          bCtx.fillRect(0, 0, burstCanvas.width, burstCanvas.height);
+        }
+
+        shards.forEach(s => {
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vx *= 0.96;
+          s.vy *= 0.96;
+          s.alpha *= 0.92;
+
+          bCtx.save();
+          bCtx.globalAlpha = Math.max(0, s.alpha);
+          bCtx.strokeStyle = s.color;
+          bCtx.lineWidth = s.width;
+          bCtx.lineCap = 'round';
+          bCtx.beginPath();
+          bCtx.moveTo(s.x, s.y);
+          bCtx.lineTo(s.x - s.vx * 3.8, s.y - s.vy * 3.8);
+          bCtx.stroke();
+          bCtx.restore();
+        });
+
+        if (frame < 46) {
+          requestAnimationFrame(drawBurst);
+        } else {
+          bCtx.clearRect(0, 0, burstCanvas.width, burstCanvas.height);
+        }
+      }
+      drawBurst();
+    }
+
+    function startBootSequence() {
+      bootTimers.forEach(clearTimeout);
+      bootTimers = [];
+
+      document.getElementById('prologue-video-screen').classList.remove('active');
+      document.getElementById('post-video-main-menu-btn').classList.remove('visible');
+      document.getElementById('main-menu-overlay').classList.remove('active');
+      document.getElementById('loading-spinner-screen').classList.remove('active');
+      wizardContainer.classList.remove('active');
+
+      bootScreen.classList.remove('fade-out');
+      comicCollageLayer.classList.remove('slam');
+      studioEmblem.classList.remove('reveal');
+      void comicCollageLayer.offsetWidth;
+
+      comicCollageLayer.classList.add('slam');
+      sfx.playBootImpact();
+
+      bootTimers.push(setTimeout(() => runComicNeonBurst(), 680));
+      bootTimers.push(setTimeout(() => studioEmblem.classList.add('reveal'), 1050));
+      bootTimers.push(setTimeout(() => enterWizard(), 4850));
+    }
+
+    function enterWizard() {
+      bootTimers.forEach(clearTimeout);
+      document.getElementById('main-menu-overlay').classList.remove('active');
+      document.getElementById('post-video-main-menu-btn').classList.remove('visible');
+      document.getElementById('prologue-video-screen').classList.remove('active');
+      bootScreen.classList.add('fade-out');
+      wizardContainer.classList.add('active');
+      goToStep(1, false);
+    }
+
+    bootScreen.addEventListener('click', () => {
+      sfx.init();
+      enterWizard();
+    });
+
+    /* ==========================================================================
+       5. AMBIENT FLOATING DUST MOTES
+       ========================================================================== */
+    const ambientCanvas = document.getElementById('ambient-canvas');
+    const aCtx = ambientCanvas.getContext('2d');
+    const motes = Array.from({ length: 34 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 0.8 + Math.random() * 2.1,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.12 - Math.random() * 0.28,
+      alpha: 0.15 + Math.random() * 0.45
+    }));
+
+    function animateAmbientMotes() {
+      ambientCanvas.width = window.innerWidth;
+      ambientCanvas.height = window.innerHeight;
+      aCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+
+      motes.forEach(m => {
+        m.x += m.vx;
+        m.y += m.vy;
+        if (m.y < -10) m.y = ambientCanvas.height + 10;
+        if (m.x < -10) m.x = ambientCanvas.width + 10;
+        if (m.x > ambientCanvas.width + 10) m.x = -10;
+
+        aCtx.fillStyle = `rgba(255, 220, 242, ${m.alpha})`;
+        aCtx.beginPath();
+        aCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        aCtx.fill();
+      });
+      requestAnimationFrame(animateAmbientMotes);
+    }
+    animateAmbientMotes();
+
+    /* ==========================================================================
+       6. WIZARD STEP NAVIGATION & ILLUSTRATED BACKGROUND SWITCHING
+       ========================================================================== */
+    const backdrop = document.getElementById('backdrop');
+    const bgArtFlamingo = document.getElementById('bg-art-flamingo');
+    const bgArtMotel = document.getElementById('bg-art-motel');
+    const bgArtGator = document.getElementById('bg-art-gator');
+    const bottomLeftAnchor = document.getElementById('bottom-left-anchor');
+    const minimapPreview = document.getElementById('minimap-preview');
+    const helperCaption = document.getElementById('helper-caption');
+    const subtitlePreviewStage = document.getElementById('subtitle-preview-stage');
+    const subtitleSamplePill = document.getElementById('subtitle-sample-pill');
+    const bottomRightPrompts = document.getElementById('bottom-right-prompts');
+
+    function goToStep(stepNum, playSound = true) {
+      state.currentStep = stepNum;
+      if (playSound) sfx.playCrossConfirm();
+
+      document.querySelectorAll('.step-view').forEach((el, idx) => {
+        el.classList.toggle('active', idx + 1 === stepNum);
+      });
+
+      backdrop.className = 'backdrop-layer';
+      bgArtFlamingo.classList.remove('visible');
+      bgArtMotel.classList.remove('visible');
+      bgArtGator.classList.remove('visible');
+
+      if (stepNum <= 3) {
+        backdrop.classList.add('bg-plum');
+      } else if (stepNum === 4) {
+        backdrop.classList.add('bg-calibrate');
+      } else if (stepNum === 5) {
+        backdrop.classList.add('bg-poolside');
+        bgArtFlamingo.classList.add('visible');
+      } else if (stepNum === 6) {
+        backdrop.classList.add('bg-legal-purple');
+        bgArtMotel.classList.add('visible');
+      } else if (stepNum === 7) {
+        backdrop.classList.add('bg-legal-marsh');
+        bgArtGator.classList.add('visible');
+      }
+
+      bottomLeftAnchor.style.display = stepNum <= 3 ? 'flex' : 'none';
+      minimapPreview.style.display = stepNum === 1 ? 'block' : 'none';
+      subtitlePreviewStage.style.display = (stepNum === 3 && state.subtitlesIndex > 0) ? 'block' : 'none';
+
+      if (stepNum === 1) updateNavUI();
+      if (stepNum === 2) updateTextSizeUI();
+      if (stepNum === 3) updateSubtitlesUI();
+      if (stepNum === 4) updateBrightnessUI();
+      if (stepNum === 6) renderLegalNotices();
+      if (stepNum === 7) renderLegalPolicies();
+
+      renderBottomRightPrompts();
+    }
+
+    function updateNavUI() {
+      const opt = NAV_OPTIONS[state.navIndex];
+      const labelEl = document.getElementById('nav-option-text');
+      labelEl.textContent = opt.label;
+      labelEl.classList.remove('option-slide-in');
+      void labelEl.offsetWidth;
+      labelEl.classList.add('option-slide-in');
+
+      document.querySelectorAll('#nav-dots .dot').forEach((d, i) => {
+        d.classList.toggle('active', i === state.navIndex);
+      });
+
+      minimapPreview.className = `minimap-preview-box ${opt.mode}`;
+      helperCaption.textContent = opt.desc;
+    }
+
+    function updateTextSizeUI() {
+      const opt = TEXT_SIZE_OPTIONS[state.textSizeIndex];
+      const labelEl = document.getElementById('textsize-option-text');
+      labelEl.textContent = opt.label;
+      labelEl.classList.remove('option-slide-in');
+      void labelEl.offsetWidth;
+      labelEl.classList.add('option-slide-in');
+
+      document.querySelectorAll('#textsize-dots .dot').forEach((d, i) => {
+        d.classList.toggle('active', i === state.textSizeIndex);
+      });
+
+      document.documentElement.style.setProperty('--ui-scale', opt.scale);
+      helperCaption.textContent = opt.desc;
+    }
+
+    function updateSubtitlesUI() {
+      const opt = SUBTITLE_OPTIONS[state.subtitlesIndex];
+      const labelEl = document.getElementById('subtitles-option-text');
+      labelEl.textContent = opt.label;
+      labelEl.classList.remove('option-slide-in');
+      void labelEl.offsetWidth;
+      labelEl.classList.add('option-slide-in');
+
+      document.querySelectorAll('#subtitles-dots .dot').forEach((d, i) => {
+        d.classList.toggle('active', i === state.subtitlesIndex);
+      });
+
+      helperCaption.textContent = opt.desc;
+      if (state.currentStep === 3 && opt.fontSize) {
+        subtitlePreviewStage.style.display = 'block';
+        subtitleSamplePill.style.fontSize = opt.fontSize;
+      } else {
+        subtitlePreviewStage.style.display = 'none';
+      }
+    }
+
+    /* ==========================================================================
+       7. BRIGHTNESS CALIBRATION LOGIC (STEP 4)
+       ========================================================================== */
+    const brightnessSlider = document.getElementById('brightness-slider');
+    const brightnessReadout = document.getElementById('brightness-val-readout');
+    const calibrationLogo = document.getElementById('calibration-logo');
+
+    function updateBrightnessUI() {
+      const val = Number(state.brightness);
+      brightnessSlider.value = val;
+      brightnessReadout.textContent = val;
+
+      const pct = ((val - 1) / 29) * 100;
+      brightnessSlider.style.background = `linear-gradient(90deg, #e84a8a 0%, #e84a8a ${pct}%, rgba(255,255,255,0.22) ${pct}%)`;
+
+      const watermarkOpacity = val <= 15
+        ? 0.004 + (val / 15) * 0.052
+        : 0.056 + ((val - 15) / 15) * 0.28;
+      calibrationLogo.style.opacity = watermarkOpacity.toFixed(3);
+    }
+
+    brightnessSlider.addEventListener('input', (e) => {
+      state.brightness = Number(e.target.value);
+      updateBrightnessUI();
+      sfx.playTick();
+    });
+
+    /* ==========================================================================
+       8. LEGAL NOTICES + 5-SECOND COUNTDOWN MECHANIC (STEP 6)
+       ========================================================================== */
+    let photoCountdownInterval = null;
+    let photoSecondsLeft = 5;
+
+    function startPhotosensitivityCountdown() {
+      if (state.photoTimerDone || state.photoTimerRunning) return;
+      state.photoTimerRunning = true;
+      photoSecondsLeft = 5;
+      renderBottomRightPrompts();
+
+      photoCountdownInterval = setInterval(() => {
+        photoSecondsLeft--;
+        sfx.playTick();
+        if (photoSecondsLeft <= 0) {
+          clearInterval(photoCountdownInterval);
+          state.photoTimerRunning = false;
+          state.photoTimerDone = true;
+          document.getElementById('photo-check-icon').style.display = 'inline';
+          sfx.playCheck(true);
+        }
+        renderLegalNotices();
+        renderBottomRightPrompts();
+      }, 1000);
+    }
+
+    function renderLegalNotices() {
+      const tabCopy = document.getElementById('notice-tab-copyright');
+      const tabPhoto = document.getElementById('notice-tab-photo');
+      const nextBtn = document.getElementById('notice-next-btn');
+      const docTitle = document.getElementById('notice-doc-title');
+      const docBody = document.getElementById('notice-doc-body');
+
+      tabCopy.classList.toggle('active', state.noticeTab === 'copyright');
+      tabPhoto.classList.toggle('active', state.noticeTab === 'photo');
+
+      if (state.noticeTab === 'copyright') {
+        docTitle.textContent = 'COPYRIGHT';
+        docBody.innerHTML = `
+          <p>© 1997 - 2026. Kemix Bro Studios. Vice City, V★, and related logos are trademarks and copyrights of Kemix Bro Studios All rights reserved.</p>
+          <p>This game is fictional; any similarities to real-world places, people, or entities is coincidental and does not imply any third-party sponsorship or endorsement of game content. Kemix Bro Studios does not in any way endorse or condone engaging in any conduct depicted in this game.</p>
+        `;
+        nextBtn.disabled = false;
+      } else {
+        docTitle.textContent = 'PHOTOSENSITIVITY HEALTH WARNING';
+        docBody.innerHTML = `
+          <p><strong>IMPORTANT HEALTH WARNING: READ BEFORE PLAYING</strong></p>
+          <p>A very small percentage of individuals may experience epileptic seizures when exposed to certain light patterns or flashing lights, including some of the visual effects that appear in certain video games. Symptoms may even be experienced by individuals with no history of epilepsy or photosensitivity.</p>
+          <p>If you or anyone in your family have an epileptic or photosensitivity condition, please consult your physician before playing any of our video games.</p>
+          <p>If you experience any of the following symptoms while playing any of our video games, immediately discontinue use and consult your physician before resuming play: dizziness, altered vision, eye or muscle twitching, loss of awareness, disorientation, any involuntary movement, or convulsions.</p>
+        `;
+        nextBtn.disabled = !state.photoTimerDone;
+        if (!state.photoTimerDone && !state.photoTimerRunning) {
+          startPhotosensitivityCountdown();
+        }
+      }
+    }
+
+    document.getElementById('notice-tab-copyright').addEventListener('click', () => {
+      state.noticeTab = 'copyright';
+      sfx.playTick();
+      renderLegalNotices();
+      renderBottomRightPrompts();
+    });
+
+    document.getElementById('notice-tab-photo').addEventListener('click', () => {
+      state.noticeTab = 'photo';
+      sfx.playTick();
+      renderLegalNotices();
+      renderBottomRightPrompts();
+    });
+
+    document.getElementById('notice-next-btn').addEventListener('click', () => {
+      if (state.noticeTab === 'copyright') {
+        state.noticeTab = 'photo';
+        sfx.playCrossConfirm();
+        renderLegalNotices();
+        renderBottomRightPrompts();
+      } else if (state.photoTimerDone) {
+        goToStep(7);
+      } else {
+        sfx.playLockedBuzz();
+      }
+    });
+
+    /* ==========================================================================
+       9. LEGAL TERMS & POLICIES CHECKBOXES (STEP 7)
+       ========================================================================== */
+    const checkPrivacyCard = document.getElementById('check-privacy');
+    const checkTermsCard = document.getElementById('check-terms');
+    const policyConfirmBtn = document.getElementById('policy-confirm-btn');
+
+    function renderLegalPolicies() {
+      checkPrivacyCard.classList.toggle('checked', state.privacyChecked);
+      checkPrivacyCard.setAttribute('aria-checked', String(state.privacyChecked));
+      checkPrivacyCard.classList.toggle('focused', state.focusedPolicyItem === 0);
+
+      checkTermsCard.classList.toggle('checked', state.termsChecked);
+      checkTermsCard.setAttribute('aria-checked', String(state.termsChecked));
+      checkTermsCard.classList.toggle('focused', state.focusedPolicyItem === 1);
+
+      const bothChecked = state.privacyChecked && state.termsChecked;
+      policyConfirmBtn.disabled = !bothChecked;
+      policyConfirmBtn.classList.toggle('active', bothChecked && state.focusedPolicyItem === 2);
+
+      const titleEl = document.getElementById('policy-doc-title');
+      const bodyEl = document.getElementById('policy-doc-body');
+
+      if (bothChecked && state.focusedPolicyItem === 2) {
+        titleEl.textContent = 'CONFIRM';
+        bodyEl.innerHTML = `<p>Confirm setup and play the video immediately.</p>`;
+      } else if (state.focusedPolicyItem === 1) {
+        titleEl.textContent = 'TERMS OF SERVICE';
+        bodyEl.innerHTML = `
+          <p><strong>Last Updated: February 28, 2026</strong></p>
+          <p>Kemix Bro Studios is a company headquartered at 622 Broadway, New York, NY 10012, United States of America. These Terms of Service ("Agreement") cover the terms and conditions under which we offer you access to use our games, apps, products, websites, and other services (the "Services") as well as Virtual Items and your Account.</p>
+          <p>This Agreement is a legal contract between you and Kemix Bro Studios. By accessing our Services, you are agreeing to be bound by the terms of this Agreement.</p>
+        `;
+      } else {
+        titleEl.textContent = 'PRIVACY POLICY';
+        bodyEl.innerHTML = `
+          <p><strong>Last Update: March 2026</strong></p>
+          <p>Kemix Bro Studios, a subsidiary of Kemix Bro Studios (collectively with the other subsidiaries that make up the Kemix Bro Studios) is a leading developer, publisher and marketer of interactive entertainment. This Privacy Policy explains data practices for the products, services, and websites (collectively the "Services") that we offer to consumers.</p>
+          <p>• Categories of Information Collected<br>• How and Why We Use Information and Our Legal Grounds<br>• Sources of Information We Collect<br>• When We Share Information</p>
+        `;
+      }
+    }
+
+    function togglePrivacy() {
+      state.privacyChecked = !state.privacyChecked;
+      state.focusedPolicyItem = state.privacyChecked ? 1 : 0;
+      sfx.playCheck(state.privacyChecked);
+      renderLegalPolicies();
+    }
+
+    function toggleTerms() {
+      state.termsChecked = !state.termsChecked;
+      state.focusedPolicyItem = (state.privacyChecked && state.termsChecked) ? 2 : 1;
+      sfx.playCheck(state.termsChecked);
+      renderLegalPolicies();
+    }
+
+    checkPrivacyCard.addEventListener('click', togglePrivacy);
+    checkTermsCard.addEventListener('click', toggleTerms);
+    checkPrivacyCard.addEventListener('mouseenter', () => { state.focusedPolicyItem = 0; renderLegalPolicies(); });
+    checkTermsCard.addEventListener('mouseenter', () => { state.focusedPolicyItem = 1; renderLegalPolicies(); });
+
+    policyConfirmBtn.addEventListener('click', () => {
+      if (state.privacyChecked && state.termsChecked) {
+        triggerImmediateVideoAfterPolicy();
+      } else {
+        sfx.playLockedBuzz();
+      }
+    });
+
+    /* ==========================================================================
+       10. DYNAMIC BOTTOM-RIGHT PS5 BUTTON PROMPTS
+       ========================================================================== */
+    function renderBottomRightPrompts() {
+      const s = state.currentStep;
+      let html = '';
+
+      if (s === 1) {
+        html = `
+          <button class="prompt-btn" onclick="goToStep(2)">
+            <span>CONTINUE</span>${PS5_GLYPHS.cross}
+          </button>
+        `;
+      } else if (s === 2) {
+        html = `
+          <button class="prompt-btn" onclick="goToStep(3)">
+            <span>CONTINUE</span>${PS5_GLYPHS.cross}
+          </button>
+          <button class="prompt-btn" onclick="sfx.playCircleBack(); goToStep(1, false)">
+            <span>BACK</span>${PS5_GLYPHS.circle}
+          </button>
+        `;
+      } else if (s === 3) {
+        html = `
+          <button class="prompt-btn" onclick="goToStep(4)">
+            <span>CONTINUE</span>${PS5_GLYPHS.cross}
+          </button>
+          <button class="prompt-btn" onclick="sfx.playCircleBack(); goToStep(2, false)">
+            <span>BACK</span>${PS5_GLYPHS.circle}
+          </button>
+        `;
+      } else if (s === 4) {
+        html = `
+          <button class="prompt-btn" onclick="cycleCurrentCarousel(1)">
+            <span>ADJUST</span>${PS5_GLYPHS.dpadLR}
+          </button>
+          <button class="prompt-btn" onclick="state.brightness=15; updateBrightnessUI(); sfx.playSquareReset();">
+            <span>RESTORE DEFAULT</span>${PS5_GLYPHS.square}
+          </button>
+          <button class="prompt-btn" onclick="goToStep(5)">
+            <span>CONTINUE</span>${PS5_GLYPHS.cross}
+          </button>
+          <button class="prompt-btn" onclick="sfx.playCircleBack(); goToStep(3, false)">
+            <span>BACK</span>${PS5_GLYPHS.circle}
+          </button>
+        `;
+      } else if (s === 5) {
+        html = `
+          <button class="prompt-btn" onclick="openSettingsSummary()">
+            <span>SETTINGS</span>${PS5_GLYPHS.options}
+          </button>
+          <button class="prompt-btn" onclick="goToStep(6)">
+            <span>CONTINUE</span>${PS5_GLYPHS.cross}
+          </button>
+          <button class="prompt-btn" onclick="sfx.playCircleBack(); goToStep(4, false)">
+            <span>BACK</span>${PS5_GLYPHS.circle}
+          </button>
+        `;
+      } else if (s === 6) {
+        if (state.noticeTab === 'photo' && !state.photoTimerDone) {
+          html = `
+            <div class="countdown-badge">
+              <span>${photoSecondsLeft}</span>
+              <div class="spinner-ring"></div>
+            </div>
+          `;
+        } else {
+          html = `
+            <button class="prompt-btn" onclick="sfx.playCircleBack(); goToStep(5, false)">
+              <span>BACK</span>${PS5_GLYPHS.circle}
+            </button>
+          `;
+        }
+      } else if (s === 7) {
+        html = `
+          <button class="prompt-btn" onclick="document.getElementById('policy-doc-scroll').scrollBy({top: 120, behavior:'smooth'}); sfx.playTick();">
+            <span>SCROLL</span>${PS5_GLYPHS.rStick}
+          </button>
+          <button class="prompt-btn" onclick="handleStep7Select()">
+            <span>SELECT</span>${PS5_GLYPHS.cross}
+          </button>
+          <button class="prompt-btn" onclick="sfx.playCircleBack(); goToStep(6, false)">
+            <span>BACK</span>${PS5_GLYPHS.circle}
+          </button>
+        `;
+      }
+
+      bottomRightPrompts.innerHTML = html;
+    }
+
+    function handleStep7Select() {
+      if (state.focusedPolicyItem === 0) togglePrivacy();
+      else if (state.focusedPolicyItem === 1) toggleTerms();
+      else if (state.privacyChecked && state.termsChecked) triggerImmediateVideoAfterPolicy();
+    }
+
+    /* ==========================================================================
+       11. CAROUSEL ARROW & DOT CLICK BINDINGS
+       ========================================================================== */
+    document.querySelectorAll('.step-view .arrow-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dir = Number(btn.dataset.dir);
+        cycleCurrentCarousel(dir);
+      });
+    });
+
+    document.querySelectorAll('#nav-dots .dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        state.navIndex = Number(dot.dataset.idx);
+        sfx.playTick();
+        updateNavUI();
+      });
+    });
+
+    document.querySelectorAll('#textsize-dots .dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        state.textSizeIndex = Number(dot.dataset.idx);
+        sfx.playTick();
+        updateTextSizeUI();
+      });
+    });
+
+    document.querySelectorAll('#subtitles-dots .dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        state.subtitlesIndex = Number(dot.dataset.idx);
+        sfx.playTick();
+        updateSubtitlesUI();
+      });
+    });
+
+    function cycleCurrentCarousel(dir) {
+      sfx.playTick();
+      if (state.currentStep === 1) {
+        state.navIndex = (state.navIndex + dir + NAV_OPTIONS.length) % NAV_OPTIONS.length;
+        updateNavUI();
+      } else if (state.currentStep === 2) {
+        state.textSizeIndex = (state.textSizeIndex + dir + TEXT_SIZE_OPTIONS.length) % TEXT_SIZE_OPTIONS.length;
+        updateTextSizeUI();
+      } else if (state.currentStep === 3) {
+        state.subtitlesIndex = (state.subtitlesIndex + dir + SUBTITLE_OPTIONS.length) % SUBTITLE_OPTIONS.length;
+        updateSubtitlesUI();
+      } else if (state.currentStep === 4) {
+        state.brightness = Math.min(30, Math.max(1, state.brightness + dir));
+        updateBrightnessUI();
+      }
+    }
+
+    /* ==========================================================================
+       12. STEP 5 SETTINGS SUMMARY MODAL
+       ========================================================================== */
+    const settingsModal = document.getElementById('settings-modal');
+    function openSettingsSummary() {
+      sfx.playCrossConfirm();
+      document.getElementById('sum-nav').textContent = NAV_OPTIONS[state.navIndex].label;
+      document.getElementById('sum-text').textContent = TEXT_SIZE_OPTIONS[state.textSizeIndex].label;
+      document.getElementById('sum-subs').textContent = SUBTITLE_OPTIONS[state.subtitlesIndex].label;
+      document.getElementById('sum-bright').textContent = `${state.brightness} / 30`;
+      settingsModal.classList.add('open');
+    }
+
+    document.getElementById('close-settings-btn').addEventListener('click', () => {
+      sfx.playCircleBack();
+      settingsModal.classList.remove('open');
+    });
+
+    /* ==========================================================================
+       13. IMMEDIATE VIDEO AFTER ACCEPTING LAST POLICY
+           - NO SEEKING BACKWARD OR FORWARD ALLOWED DURING VIDEO PLAYBACK
+           - NO BUTTONS DISPLAYED UNTIL THE VIDEO ENDS
+           - MAIN MENU BUTTON APPEARS IN RIGHT CORNER ONLY AFTER VIDEO ENDS
+       ========================================================================== */
+    const loadingSpinnerScreen = document.getElementById('loading-spinner-screen');
+    const prologueVideoScreen = document.getElementById('prologue-video-screen');
+    const prologueVideo = document.getElementById('prologue-video');
+    const postVideoMainMenuBtn = document.getElementById('post-video-main-menu-btn');
+    const mainMenuOverlay = document.getElementById('main-menu-overlay');
+
+    let isVideoActivePlaying = false;
+    let lockedPlayheadTime = 0;
+
+    // Lock playhead so seeking backward or forward is prevented during playback
+    prologueVideo.addEventListener('seeking', () => {
+      if (isVideoActivePlaying && Math.abs(prologueVideo.currentTime - lockedPlayheadTime) > 0.35) {
+        prologueVideo.currentTime = lockedPlayheadTime;
+      }
+    });
+
+    prologueVideo.addEventListener('timeupdate', () => {
+      if (isVideoActivePlaying && !prologueVideo.seeking) {
+        lockedPlayheadTime = prologueVideo.currentTime;
+      }
+    });
+
+    function triggerImmediateVideoAfterPolicy() {
+      sfx.playConfirmBig();
+      wizardContainer.classList.remove('active');
+      document.querySelectorAll('.bottom-right-prompts, .bottom-left-anchor, .subtitle-preview-stage').forEach(el => {
+        el.style.display = 'none';
+      });
+      postVideoMainMenuBtn.classList.remove('visible');
+      mainMenuOverlay.classList.remove('active');
+
+      loadingSpinnerScreen.classList.add('active');
+      setTimeout(() => {
+        loadingSpinnerScreen.classList.remove('active');
+        launchPrologueVideo();
+      }, 450);
+    }
+
+    function launchPrologueVideo() {
+      postVideoMainMenuBtn.classList.remove('visible');
+      mainMenuOverlay.classList.remove('active');
+      prologueVideoScreen.classList.add('active');
+
+      const brightnessMultiplier = 0.72 + (state.brightness / 30) * 0.56;
+      prologueVideo.style.filter = `brightness(${brightnessMultiplier.toFixed(2)})`;
+
+      if (!VIDEO_SOURCE_URL) {
+        // Waiting for user's specific video location; keep playback buttons hidden
+        isVideoActivePlaying = false;
+        return;
+      }
+
+      isVideoActivePlaying = true;
+      lockedPlayheadTime = 0;
+
+      if (prologueVideo.src !== VIDEO_SOURCE_URL) {
+        prologueVideo.src = VIDEO_SOURCE_URL;
+      }
+      prologueVideo.currentTime = 0;
+
+      const playPromise = prologueVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          prologueVideo.muted = true;
+          prologueVideo.play().catch(() => {
+            // Leave playback clean without showing menu button prematurely
+          });
+        });
+      }
+    }
+
+    // When the video ends, unlock seeking and display the Main Menu button in the right corner
+    prologueVideo.addEventListener('ended', () => {
+      isVideoActivePlaying = false;
+      postVideoMainMenuBtn.classList.add('visible');
+    });
+
+    postVideoMainMenuBtn.addEventListener('click', () => {
+      sfx.playCrossConfirm();
+      postVideoMainMenuBtn.classList.remove('visible');
+      mainMenuOverlay.classList.add('active');
+    });
+
+    document.getElementById('menu-replay-video-btn').addEventListener('click', () => {
+      sfx.playCrossConfirm();
+      mainMenuOverlay.classList.remove('active');
+      launchPrologueVideo();
+    });
+
+    document.getElementById('menu-setup-wizard-btn').addEventListener('click', () => {
+      sfx.playCrossConfirm();
+      isVideoActivePlaying = false;
+      document.querySelectorAll('.bottom-right-prompts, .bottom-left-anchor').forEach(el => {
+        el.style.display = '';
+      });
+      enterWizard();
+    });
+
+    document.getElementById('menu-settings-btn').addEventListener('click', () => {
+      openSettingsSummary();
+    });
+
+    /* ==========================================================================
+       14. KEYBOARD CONTROLS (SEEKING DISABLED DURING VIDEO PLAYBACK)
+       ========================================================================== */
+    window.addEventListener('keydown', (e) => {
+      // Block backward/forward seeking and other keys during video playback
+      if (prologueVideoScreen.classList.contains('active') && !mainMenuOverlay.classList.contains('active')) {
+        if (isVideoActivePlaying) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (!bootScreen.classList.contains('fade-out')) {
+        sfx.init();
+        enterWizard();
+        return;
+      }
+
+      if (settingsModal.classList.contains('open')) {
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === 'Backspace') {
+          settingsModal.classList.remove('open');
+          sfx.playCircleBack();
+        }
+        return;
+      }
+
+      if (!wizardContainer.classList.contains('active')) return;
+
+      if (e.key === 'ArrowLeft') {
+        cycleCurrentCarousel(-1);
+      } else if (e.key === 'ArrowRight') {
+        cycleCurrentCarousel(1);
+      } else if (e.key === 'ArrowUp' && state.currentStep === 7) {
+        state.focusedPolicyItem = Math.max(0, state.focusedPolicyItem - 1);
+        sfx.playTick();
+        renderLegalPolicies();
+      } else if (e.key === 'ArrowDown' && state.currentStep === 7) {
+        state.focusedPolicyItem = Math.min(2, state.focusedPolicyItem + 1);
+        sfx.playTick();
+        renderLegalPolicies();
+      } else if (e.key === 'Enter') {
+        if (state.currentStep <= 5) {
+          goToStep(state.currentStep + 1);
+        } else if (state.currentStep === 6) {
+          document.getElementById('notice-next-btn').click();
+        } else if (state.currentStep === 7) {
+          handleStep7Select();
+        }
+      } else if (e.key === 'Backspace' || e.key === 'Escape') {
+        if (state.currentStep > 1) {
+          sfx.playCircleBack();
+          goToStep(state.currentStep - 1, false);
+        }
+      } else if ((e.key === 'r' || e.key === 'R') && state.currentStep === 4) {
+        state.brightness = 15;
+        updateBrightnessUI();
+        sfx.playSquareReset();
+      }
+    });
+
+    function syncViewportFit() {
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+      const vv = window.visualViewport;
+      const w = vv ? vv.width : window.innerWidth;
+      const h = vv ? vv.height : window.innerHeight;
+      appEl.style.width = `${Math.round(w)}px`;
+      appEl.style.height = `${Math.round(h)}px`;
+    }
+
+    window.addEventListener('resize', syncViewportFit);
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportFit, 120));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportFit);
+    }
+
+    window.addEventListener('load', () => {
+      syncViewportFit();
+      startBootSequence();
+    });
+  </script>
+</body>
+</html>
